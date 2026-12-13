@@ -38,6 +38,7 @@ jobs:
           pd https://github.com/projectdiscovery/naabu/releases/download/v2.3.1/naabu_2.3.1_linux_amd64.zip naabu || true
           git clone --depth 1 https://github.com/sqlmapproject/sqlmap ~/cyber-host/tools/sqlmap 2>/dev/null || true
           # whatweb از apt روی این اوبونتو LoadError دارد — از سورس + shim با تایم‌اوت
+          sudo cp originhunt.sh /usr/local/bin/originhunt && sudo chmod +x /usr/local/bin/originhunt
           git clone --depth 1 -q https://github.com/urbanadventurer/WhatWeb ~/cyber-host/tools/whatweb 2>/dev/null || true
           printf '#!/bin/bash\nexec ruby $HOME/cyber-host/tools/whatweb/whatweb --open-timeout 6 --read-timeout 10 "$@"\n' | sudo tee /usr/local/bin/whatweb > /dev/null
           sudo chmod +x /usr/local/bin/whatweb
