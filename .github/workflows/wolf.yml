@@ -21,7 +21,7 @@ jobs:
       - name: Install APT arsenal
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq nmap whatweb nikto gobuster hydra dnsutils curl git unzip jq python3-pip 2>&1 | tail -2 || true
+          sudo apt-get install -y -qq nmap nikto gobuster hydra dnsutils curl git unzip jq python3-pip ruby 2>&1 | tail -2 || true
           sudo mkdir -p /srv/work && sudo chown "$USER:$USER" /srv/work
 
       - name: Install ProjectDiscovery arsenal + sqlmap
@@ -37,6 +37,10 @@ jobs:
           pd https://github.com/projectdiscovery/nuclei/releases/download/v3.3.7/nuclei_3.3.7_linux_amd64.zip nuclei || true
           pd https://github.com/projectdiscovery/naabu/releases/download/v2.3.1/naabu_2.3.1_linux_amd64.zip naabu || true
           git clone --depth 1 https://github.com/sqlmapproject/sqlmap ~/cyber-host/tools/sqlmap 2>/dev/null || true
+          # whatweb از apt روی این اوبونتو LoadError دارد — از سورس + shim با تایم‌اوت
+          git clone --depth 1 -q https://github.com/urbanadventurer/WhatWeb ~/cyber-host/tools/whatweb 2>/dev/null || true
+          printf '#!/bin/bash\nexec ruby $HOME/cyber-host/tools/whatweb/whatweb --open-timeout 6 --read-timeout 10 "$@"\n' | sudo tee /usr/local/bin/whatweb > /dev/null
+          sudo chmod +x /usr/local/bin/whatweb
           echo '== inventory =='; for t in nmap whatweb nikto gobuster hydra katana ffuf subfinder nuclei naabu; do command -v $t || echo "MISSING $t"; done
 
       - name: Run wolf connector (self-chaining 24/7)
