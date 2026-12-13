@@ -9,6 +9,7 @@
 #   python3 cyber-agent.py --server https://YOUR-SITE --machine ID --token TOKEN
 # ============================================================
 import argparse, json, subprocess, sys, time, platform, os, socket, urllib.request, urllib.parse, urllib.error
+import threading, collections
 
 G = '\033[92m'; Y = '\033[93m'; R = '\033[91m'; C = '\033[96m'; B = '\033[1m'; N = '\033[0m'
 
@@ -59,6 +60,22 @@ def run_cmd(cmd, timeout=600):  # 🐺 دست باز: اسکن‌های سنگی
     except Exception as e:
         return 1, '', f'خطای اجرا: {e}'
 
+PENDING = collections.deque()  # دستورهایی که ترد هارت‌بیت موقع مشغول‌بودن حلقه‌ی اصلی گرفته — گم نمی‌شوند
+BUSY = threading.Event()       # وقتی حلقه‌ی اصلی دارد دستور طولانی اجرا می‌کند
+
+def heartbeat(server, args):
+    while True:
+        try:
+            if BUSY.is_set():
+                q = urllib.parse.urlencode({'m': args.machine, 't': args.token, 'info': json.dumps(sysinfo())})
+                d = http('GET', f"{server}/api/fleet/pull?{q}", timeout=15)
+                if isinstance(d, dict) and d.get('ok'):
+                    for c in d.get('cmds', []):
+                        PENDING.append(c)  # تحویل گرفته ولی گم نمی‌شود — حلقه‌ی اصلی بعداً اجراش می‌کند
+        except Exception:
+            pass
+        time.sleep(40)  # آستانه‌ی آفلاین ۹۰ ثانیه است — هر ۴۰ ثانیه تپش کافی است
+
 def main():
     ap = argparse.ArgumentParser(description='Cyber Attack AI — کانکتور ایجنت لینوکسی')
     ap.add_argument('--server', required=True, help='آدرس سرویس مثل https://example.pages.dev')
@@ -80,12 +97,17 @@ def main():
   ⛔ توقف با Ctrl+C
 """, flush=True)
 
+    threading.Thread(target=heartbeat, args=(server, args), daemon=True).start()  # 💓 تپش حین اجرای طولانی
     fails = 0
     idle = 0
     while True:
         try:
-            q = urllib.parse.urlencode({'m': args.machine, 't': args.token, 'info': json.dumps(sysinfo())})
-            d = http('GET', f"{server}/api/fleet/pull?{q}", timeout=20)
+            if PENDING:
+                d = {'ok': True, 'cmds': []}
+                while PENDING: d['cmds'].append(PENDING.popleft())
+            else:
+                q = urllib.parse.urlencode({'m': args.machine, 't': args.token, 'info': json.dumps(sysinfo())})
+                d = http('GET', f"{server}/api/fleet/pull?{q}", timeout=20)
             if isinstance(d, dict) and d.get('_http') == 429:
                 idle = max(idle, 61)  # سهمیه تمام شده → حالت آرام تا ریست نیمه‌شب UTC
                 time.sleep(60); continue
@@ -99,6 +121,7 @@ def main():
                 idle = 0  # فعالیت → برگشت به حالت تند
             else:
                 idle = idle + 1
+            if cmds: BUSY.set()   # شروع اجرای دستورها — هارت‌بیت فعال شود
             for c in cmds:
                 cmd, cid, by = c.get('cmd', ''), c.get('id', ''), c.get('by', 'user')
                 log('EXEC', f"{Y}$ {cmd}{N}  (از: {by})")
@@ -115,6 +138,7 @@ def main():
                     log('DONE', f"{G}✔ نتیجه ارسال شد (کد خروج: {code})")
                 except Exception as e:
                     log('SEND', f"{R}خطا در ارسال نتیجه: {e}", R)
+            BUSY.clear()  # اجرای بچ تمام شد — هارت‌بیت به خواب می‌رود
             # پولینگ تطبیقی: بیکاری طولانی = ۲۰ثانیه‌ای (۴هزار درخواست/روز)؛ تازه‌فعال = تند
             slow = 20.0 if idle > 60 else (8.0 if idle > 20 else args.interval)
             time.sleep(slow)
