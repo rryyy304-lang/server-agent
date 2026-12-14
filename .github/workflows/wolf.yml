@@ -10,6 +10,11 @@ on:
 permissions:
   actions: write   # برای dispatch خود-زنجیره‌ای با GITHUB_TOKEN
 
+# ⛔ تک‌نمونه‌ای — هرگز دو VM هم‌زمان wolf نباشند (دستورها بین دو ماشین تقسیم می‌شد و فایل‌ها «ناپدید» می‌شدند)
+concurrency:
+  group: wolf-singleton
+  cancel-in-progress: true
+
 jobs:
   wolf:
     runs-on: ubuntu-latest
