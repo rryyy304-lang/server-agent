@@ -83,6 +83,31 @@ jobs:
           echo '== extended inventory =='
           for t in httpx gau waybackurls anew qsreplace gf kxss dalfox interactsh-client webanalyze wafw00f arjun uro droopescan feroxbuster trufflehog amass wpscan msfconsole searchsploit; do command -v $t || echo "MISSING $t"; done
 
+
+      - name: Install Arsenal v2 (50+ tools + C/Python toolsmith env)
+        run: |
+          set +e
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update -qq
+          PK1="dirb dirsearch wfuzz skipfish wapiti uniscan xsser davtest cadaver sslscan sslyze slowhttptest"
+          PK2="hydra medusa ncrack patator john hashcat crunch cewl hashid"
+          PK3="tcpdump tshark ettercap-text-only dsniff arp-scan socat ncat proxychains4 hping3 masscan massdns dnsrecon dnsenum fierce whois traceroute mtr-tiny iperf3 netdiscover nbtscan onesixtyone snmp smbclient enum4linux ldap-utils rpcbind nfs-common redis-tools default-mysql-client postgresql-client sshuttle autossh theharvester"
+          PK4="binwalk foremost steghide libimage-exiftool-perl hashdeep gdb radare2 strace ltrace p7zip-full unrar-free tmux screen parallel xmlstarlet html2text vim-common"
+          PK6="build-essential clang cmake autoconf automake libtool pkg-config libssl-dev libffi-dev zlib1g-dev libpcap-dev python3-dev python3-pip python3-venv"
+          for grp in "$PK1" "$PK2" "$PK3" "$PK4" "$PK6"; do
+            sudo apt-get install -y --no-install-recommends $grp 2>&1 | tail -1 || for p in $grp; do sudo apt-get install -y --no-install-recommends $p 2>&1 | tail -1; done
+          done
+          pip3 install --user --break-system-packages -q pwntools scapy impacket paramiko beautifulsoup4 lxml pycryptodome aiohttp websockets rich capstone 2>/dev/null || pip3 install --user -q pwntools scapy impacket paramiko beautifulsoup4 lxml pycryptodome aiohttp websockets rich capstone 2>&1 | tail -1
+          cd ~/cyber-host/tools
+          git clone --depth 1 -q https://github.com/aboul3la/Sublist3r 2>/dev/null || true
+          git clone --depth 1 -q https://github.com/lanmaster53/recon-ng 2>/dev/null || true
+          [ -f linpeas.sh ] || curl -sL -o linpeas.sh https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh && chmod +x linpeas.sh
+          [ -f linux-exploit-suggester.sh ] || curl -sL -o linux-exploit-suggester.sh https://raw.githubusercontent.com/mzet-/linux-exploit-suggester/master/linux-exploit-suggester.sh && chmod +x linux-exploit-suggester.sh
+          [ -f pspy64 ] || curl -sL -o pspy64 https://github.com/DominicBreuker/pspy/releases/latest/download/pspy64 && chmod +x pspy64
+          [ -f chisel ] || { curl -sL -o /tmp/chisel.gz https://github.com/jpillora/chisel/releases/latest/download/chisel_1.11.3_linux_amd64.gz && gunzip -f /tmp/chisel.gz && mv /tmp/chisel chisel && chmod +x chisel; }
+          echo '== arsenal-v2 inventory =='
+          for t in dirb wfuzz john hashcat tcpdump tshark socat masscan dnsrecon fierce theHarvester binwalk steghide exiftool gdb r2 tmux parallel gcc g++ clang make cmake; do command -v $t || echo "MISSING $t"; done
+
       - name: Run wolf connector (self-chaining 24/7)
         env:
           FLEET_TOKEN: ${{ secrets.FLEET_TOKEN }}
