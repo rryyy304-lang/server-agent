@@ -113,6 +113,14 @@ jobs:
           echo '== arsenal-v2 inventory =='
           for t in dirb wfuzz john hashcat tcpdump tshark socat masscan dnsrecon fierce theHarvester binwalk steghide exiftool gdb r2 tmux parallel gcc g++ clang make cmake; do command -v $t || echo "MISSING $t"; done
 
+      - name: Start VulnLab practice target (:8899)
+        run: |
+          mkdir -p /srv/work
+          cp vulnlab.py /srv/work/vulnlab.py 2>/dev/null || true
+          (setsid nohup python3 /srv/work/vulnlab.py > /srv/work/vulnlab.log 2>&1 < /dev/null &) || true
+          sleep 2
+          curl -s -o /dev/null -w "VLAB:%{http_code}\n" http://127.0.0.1:8899/ || true
+
       - name: Run wolf connector (self-chaining 24/7)
         env:
           FLEET_TOKEN: ${{ secrets.FLEET_TOKEN }}
