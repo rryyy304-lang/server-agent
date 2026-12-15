@@ -100,7 +100,7 @@ jobs:
           PK4="binwalk foremost steghide libimage-exiftool-perl hashdeep gdb radare2 strace ltrace p7zip-full unrar-free tmux screen parallel xmlstarlet html2text vim-common"
           PK6="build-essential clang cmake autoconf automake libtool pkg-config libssl-dev libffi-dev zlib1g-dev libpcap-dev python3-dev python3-pip python3-venv"
           for grp in "$PK1" "$PK2" "$PK3" "$PK4" "$PK6"; do
-            sudo apt-get install -y --no-install-recommends $grp 2>&1 | tail -1 || for p in $grp; do sudo apt-get install -y --no-install-recommends $p 2>&1 | tail -1; done
+            for p in $grp; do sudo apt-get install -y --no-install-recommends $p 2>&1 | tail -1; done  # نصب تکی — یک پکیج بد، بقیه را نمی‌کشد (رفع باگ pipe||fallback)
           done
           pip3 install --user --break-system-packages -q pwntools scapy impacket paramiko beautifulsoup4 lxml pycryptodome aiohttp websockets rich capstone 2>/dev/null || pip3 install --user -q pwntools scapy impacket paramiko beautifulsoup4 lxml pycryptodome aiohttp websockets rich capstone 2>&1 | tail -1
           cd ~/cyber-host/tools
